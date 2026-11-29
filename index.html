@@ -1,115 +1,263 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>One Two Gmail Tool</title>
+
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="script.js" defer></script> <!-- ✅ defer added -->
+  <script src="script.js" defer></script>
 </head>
+
 <body>
+
   <header>
     <h1>One Two Gmail Tool</h1>
   </header>
 
   <main>
+
+    <!-- ================= TABS ================= -->
+
     <div class="tabs">
       <div class="tab active" data-tab="generator">Gmail Generator</div>
-      <div class="tab" data-tab="csv">Convert to CSV</div>
+      <div class="tab" data-tab="csv">Account CSV Converter</div>
       <div class="tab" data-tab="duplicates">Check Duplicates</div>
       <div class="tab" data-tab="formatter">Gmail Formatter</div>
       <div class="tab" data-tab="faker">Fake Generator</div>
       <div class="tab" data-tab="help">AI Help Desk</div>
     </div>
 
+    <!-- ================= GENERATOR ================= -->
+
     <div class="section active" id="generator">
-      <input type="password" id="access-code" placeholder="Enter access code">
-      <small>One-time codes will expire after one use.</small>
-      <button onclick="submitAccessCode()">Unlock Tool</button>
+
+      <h2>Gmail Variation Generator</h2>
+
+      <input
+        type="password"
+        id="access-code"
+        placeholder="Enter access code"
+        autocomplete="off"
+      >
+
+      <small>One-time codes expire after one successful use.</small>
+
+      <button onclick="submitAccessCode()">
+        Unlock Tool
+      </button>
 
       <div id="generator-panel" style="display:none;">
-        <input type="text" id="gmail-user" placeholder="Gmail username (without @gmail.com)">
+
+        <input
+          type="text"
+          id="gmail-user"
+          placeholder="Gmail username (without @gmail.com)"
+        >
+
         <div id="password-toggle-container" style="display:none;">
-          <label><input type="checkbox" id="toggle-password"> Include random passwords</label>
+          <label>
+            <input type="checkbox" id="toggle-password">
+            Include random passwords
+          </label>
         </div>
-        <button onclick="generateEmails()">Generate Gmail Variations</button>
-        <button onclick="copyEmails()">Copy All</button>
-        <button onclick="downloadEmails()">Download CSV</button>
-        <p id="possibility-count" style="font-weight:bold; margin: 10px 0;"></p>
+
+        <button onclick="generateEmails()">
+          Generate Gmail Variations
+        </button>
+
+        <button onclick="copyEmails()">
+          Copy All
+        </button>
+
+        <button onclick="downloadEmails()">
+          Download CSV
+        </button>
+
+        <p id="possibility-count"></p>
+
         <div id="variation-list"></div>
+
       </div>
     </div>
+
+    <!-- ================= ACCOUNT CSV CONVERTER ================= -->
 
     <div class="section" id="csv">
-      <textarea id="csv-input" placeholder="Paste emails here..."></textarea>
-      <button onclick="convertToCSV()">Download CSV</button>
+
+      <h2>📊 Account CSV Converter</h2>
+
+      <p>
+        Paste your account results below. Supports numbered accounts,
+        email addresses, coin balances and success indicators.
+      </p>
+
+      <textarea
+        id="csv-input"
+        rows="10"
+        placeholder="📊 ACCOUNT RESULTS:
+
+1. example123@tragaha.uk — 💰 1078 Coins ✅
+2. example456@tragaha.uk — 💰 1078 Coins ✅
+
+Or paste a standard email list..."
+      ></textarea>
+
+      <button onclick="convertToCSV()">
+        Convert Accounts
+      </button>
+
+      <!-- Conversion statistics -->
+
+      <div id="csv-stats"></div>
+
+      <div id="csv-selection-stats"></div>
+
+      <!-- Account management -->
+
+      <div id="csv-account-preview"></div>
+
     </div>
+
+    <!-- ================= DUPLICATE CHECKER ================= -->
 
     <div class="section" id="duplicates">
-      <textarea id="dup-input" placeholder="Paste emails to check..."></textarea>
-      <button onclick="checkForDuplicates()">Check</button>
+
+      <h2>Duplicate Email Checker</h2>
+
+      <textarea
+        id="dup-input"
+        placeholder="Paste emails or account results..."
+      ></textarea>
+
+      <button onclick="checkForDuplicates()">
+        Check Duplicates
+      </button>
+
       <div id="dup-result"></div>
+
     </div>
+
+    <!-- ================= FORMATTER ================= -->
 
     <div class="section" id="formatter">
-      <textarea id="format-input" placeholder="Paste Gmail variations..."></textarea>
-      <button onclick="formatGmailVariations()">Group by Gmail Identity</button>
+
+      <h2>Gmail Formatter</h2>
+
+      <textarea
+        id="format-input"
+        placeholder="Paste Gmail variations..."
+      ></textarea>
+
+      <button onclick="formatGmailVariations()">
+        Group by Gmail Identity
+      </button>
+
       <div id="format-output"></div>
+
     </div>
+
+    <!-- ================= FAKE GENERATOR ================= -->
 
     <div class="section" id="faker">
-      <button onclick="generateFakeAccounts()">Generate Fake Accounts</button>
+
+      <h2>Fake Account Generator</h2>
+
+      <button onclick="generateFakeAccounts()">
+        Generate Fake Accounts
+      </button>
+
       <div id="fake-output"></div>
+
     </div>
+
+    <!-- ================= AI HELP DESK ================= -->
 
     <div class="section" id="help">
-      <textarea id="user-question" placeholder="Ask the AI..." rows="4"></textarea>
-      <button onclick="askOpenAI()">Ask AI</button>
-      <div id="ai-response-panel">
+
+      <h2>AI Help Desk</h2>
+
+      <textarea
+        id="user-question"
+        placeholder="Ask the AI..."
+        rows="4"
+      ></textarea>
+
+      <button onclick="askOpenAI()">
+        Ask AI
+      </button>
+
+      <div id="ai-response-panel" style="display:none;">
         <div id="ai-response"></div>
       </div>
+
     </div>
+
   </main>
 
+  <!-- ================= FOOTER ================= -->
+
   <footer>
-    <p>&copy; 2025 One Two Gmail Tool</p>
+    <p>&copy; 2026 One Two Gmail Tool</p>
   </footer>
 
-  <div id="spinner-overlay"><div class="spinner"></div></div>
+  <!-- ================= SPINNER ================= -->
+
+  <div id="spinner-overlay">
+    <div class="spinner"></div>
+  </div>
+
+  <!-- ================= PERFORMANCE WARNING ================= -->
 
   <div id="crash-warning-modal" class="modal">
+
     <div class="modal-content">
+
       <h2>⚠️ Performance Warning</h2>
-      <p>Generating too many variations may slow or crash your device.</p>
-      <button onclick="dismissCrashWarning()">I Understand</button>
+
+      <p>
+        Generating too many variations may slow or crash your device.
+      </p>
+
+      <button onclick="dismissCrashWarning()">
+        I Understand
+      </button>
+
     </div>
+
   </div>
+
+  <!-- ================= LOCKDOWN ================= -->
 
   <div id="lockdown-modal" class="modal">
+
     <div class="modal-content">
+
       <h2>🔒 SYSTEM LOCKDOWN</h2>
-      <p>Too many invalid access attempts.<br>This terminal has been locked.</p>
+
+      <p>
+        Too many invalid access attempts.
+        <br>
+        This terminal has been locked.
+      </p>
+
     </div>
+
   </div>
 
-  <button id="theme-toggle" title="Toggle Theme">🌙</button>
-<script>
-  console.log("✅ Inline script loaded.");
+  <!-- ================= THEME ================= -->
 
-  document.addEventListener("DOMContentLoaded", () => {
-    console.log("✅ DOM is ready.");
+  <button
+    id="theme-toggle"
+    title="Toggle Theme"
+    type="button"
+  >
+    🌙
+  </button>
 
-    document.querySelector(".tab").addEventListener("click", () => {
-      alert("✅ Tab click is working!");
-    });
-
-    window.submitAccessCode = function () {
-      alert("✅ Submit access code triggered!");
-      document.getElementById("generator-panel").style.display = "block";
-    };
-  });
-</script>
 </body>
 </html>
