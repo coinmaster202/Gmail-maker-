@@ -1,263 +1,759 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10131c">
 
-  <title>One Two Gmail Tool</title>
+  <title>TRAGAHA — Gmail Tools</title>
 
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="script.js" defer></script>
 </head>
 
 <body>
 
-  <header>
-    <h1>One Two Gmail Tool</h1>
+<div class="app-container">
+
+  <!-- HEADER -->
+  <header class="app-header">
+
+    <div class="brand">
+      <div class="brand-logo">T</div>
+
+      <div>
+        <h1>TRAGAHA</h1>
+        <p>Gmail Management Suite</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <span id="connection-status" class="status-indicator">
+        <span class="status-dot"></span>
+        Local mode
+      </span>
+
+      <button
+        id="theme-toggle"
+        class="icon-button"
+        type="button"
+        onclick="toggleTheme()"
+        aria-label="Toggle theme">
+        ◐
+      </button>
+    </div>
+
   </header>
 
-  <main>
 
-    <!-- ================= TABS ================= -->
+  <!-- NAVIGATION -->
+  <nav class="tab-navigation" aria-label="Main navigation">
 
-    <div class="tabs">
-      <div class="tab active" data-tab="generator">Gmail Generator</div>
-      <div class="tab" data-tab="csv">Account CSV Converter</div>
-      <div class="tab" data-tab="duplicates">Check Duplicates</div>
-      <div class="tab" data-tab="formatter">Gmail Formatter</div>
-      <div class="tab" data-tab="faker">Fake Generator</div>
-      <div class="tab" data-tab="help">AI Help Desk</div>
-    </div>
+    <button class="tab active" data-tab="generator" type="button">
+      Gmail Generator
+    </button>
 
-    <!-- ================= GENERATOR ================= -->
+    <button class="tab" data-tab="csv" type="button">
+      Convert to CSV
+    </button>
 
-    <div class="section active" id="generator">
+    <button class="tab" data-tab="duplicates" type="button">
+      Check Duplicates
+    </button>
 
-      <h2>Gmail Variation Generator</h2>
+    <button class="tab" data-tab="formatter" type="button">
+      Gmail Formatter
+    </button>
 
-      <input
-        type="password"
-        id="access-code"
-        placeholder="Enter access code"
-        autocomplete="off"
-      >
+    <button class="tab" data-tab="fake" type="button">
+      Fake Generator
+    </button>
 
-      <small>One-time codes expire after one successful use.</small>
+    <button class="tab" data-tab="help" type="button">
+      AI Help Desk
+    </button>
 
-      <button onclick="submitAccessCode()">
-        Unlock Tool
-      </button>
+    <button class="tab" data-tab="shared" type="button">
+      Shared Sessions
+    </button>
 
-      <div id="generator-panel" style="display:none;">
+  </nav>
 
-        <input
-          type="text"
-          id="gmail-user"
-          placeholder="Gmail username (without @gmail.com)"
-        >
 
-        <div id="password-toggle-container" style="display:none;">
-          <label>
-            <input type="checkbox" id="toggle-password">
-            Include random passwords
-          </label>
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+
+    <!-- =================================================
+         GMAIL GENERATOR
+    ================================================== -->
+
+    <section class="section active" id="generator">
+
+      <div class="section-heading">
+        <div>
+          <h2>Gmail Generator</h2>
+          <p>Generate Gmail dot variations from an original username.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+
+        <label for="gmail-user">
+          Gmail username
+        </label>
+
+        <div class="input-with-prefix">
+          <input
+            id="gmail-user"
+            type="text"
+            placeholder="example"
+            autocomplete="off">
+
+          <span>@gmail.com</span>
         </div>
 
-        <button onclick="generateEmails()">
-          Generate Gmail Variations
+        <div id="possibility-count" class="info-text">
+          Possible: 0 variations
+        </div>
+
+        <button
+          type="button"
+          onclick="generateEmails()">
+          Generate variations
         </button>
 
-        <button onclick="copyEmails()">
-          Copy All
-        </button>
+        <div id="variation-list" class="results-area"></div>
 
-        <button onclick="downloadEmails()">
-          Download CSV
-        </button>
+        <div class="button-row">
+          <button
+            type="button"
+            class="secondary-button"
+            onclick="copyEmails()">
+            Copy results
+          </button>
 
-        <p id="possibility-count"></p>
-
-        <div id="variation-list"></div>
+          <button
+            type="button"
+            class="secondary-button"
+            onclick="downloadEmails()">
+            Download CSV
+          </button>
+        </div>
 
       </div>
-    </div>
 
-    <!-- ================= ACCOUNT CSV CONVERTER ================= -->
+    </section>
 
-    <div class="section" id="csv">
 
-      <h2>📊 Account CSV Converter</h2>
+    <!-- =================================================
+         CSV CONVERTER
+    ================================================== -->
 
-      <p>
-        Paste your account results below. Supports numbered accounts,
-        email addresses, coin balances and success indicators.
-      </p>
+    <section class="section" id="csv">
 
-      <textarea
-        id="csv-input"
-        rows="10"
-        placeholder="📊 ACCOUNT RESULTS:
-
-1. example123@tragaha.uk — 💰 1078 Coins ✅
-2. example456@tragaha.uk — 💰 1078 Coins ✅
-
-Or paste a standard email list..."
-      ></textarea>
-
-      <button onclick="convertToCSV()">
-        Convert Accounts
-      </button>
-
-      <!-- Conversion statistics -->
-
-      <div id="csv-stats"></div>
-
-      <div id="csv-selection-stats"></div>
-
-      <!-- Account management -->
-
-      <div id="csv-account-preview"></div>
-
-    </div>
-
-    <!-- ================= DUPLICATE CHECKER ================= -->
-
-    <div class="section" id="duplicates">
-
-      <h2>Duplicate Email Checker</h2>
-
-      <textarea
-        id="dup-input"
-        placeholder="Paste emails or account results..."
-      ></textarea>
-
-      <button onclick="checkForDuplicates()">
-        Check Duplicates
-      </button>
-
-      <div id="dup-result"></div>
-
-    </div>
-
-    <!-- ================= FORMATTER ================= -->
-
-    <div class="section" id="formatter">
-
-      <h2>Gmail Formatter</h2>
-
-      <textarea
-        id="format-input"
-        placeholder="Paste Gmail variations..."
-      ></textarea>
-
-      <button onclick="formatGmailVariations()">
-        Group by Gmail Identity
-      </button>
-
-      <div id="format-output"></div>
-
-    </div>
-
-    <!-- ================= FAKE GENERATOR ================= -->
-
-    <div class="section" id="faker">
-
-      <h2>Fake Account Generator</h2>
-
-      <button onclick="generateFakeAccounts()">
-        Generate Fake Accounts
-      </button>
-
-      <div id="fake-output"></div>
-
-    </div>
-
-    <!-- ================= AI HELP DESK ================= -->
-
-    <div class="section" id="help">
-
-      <h2>AI Help Desk</h2>
-
-      <textarea
-        id="user-question"
-        placeholder="Ask the AI..."
-        rows="4"
-      ></textarea>
-
-      <button onclick="askOpenAI()">
-        Ask AI
-      </button>
-
-      <div id="ai-response-panel" style="display:none;">
-        <div id="ai-response"></div>
+      <div class="section-heading">
+        <div>
+          <h2>Account CSV Converter</h2>
+          <p>Parse account reports and export structured CSV files.</p>
+        </div>
       </div>
 
-    </div>
+      <div class="panel">
+
+        <label for="csv-input">
+          Paste account results
+        </label>
+
+        <textarea
+          id="csv-input"
+          rows="12"
+          placeholder="Paste your account results here...
+
+Example:
+
+📊 ACCOUNT RESULTS:
+
+1. example@gmail.com — 💰 1078 Coins ✅
+2. example2@gmail.com — 💰 250 Coins ❌"></textarea>
+
+        <button
+          type="button"
+          onclick="convertToCSV()">
+          Parse and download CSV
+        </button>
+
+        <div id="csv-results" class="results-area"></div>
+
+      </div>
+
+    </section>
+
+
+    <!-- =================================================
+         DUPLICATE CHECKER
+    ================================================== -->
+
+    <section class="section" id="duplicates">
+
+      <div class="section-heading">
+        <div>
+          <h2>Duplicate Checker</h2>
+          <p>Find repeated email addresses in your lists.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+
+        <label for="dup-input">
+          Email addresses
+        </label>
+
+        <textarea
+          id="dup-input"
+          rows="12"
+          placeholder="Paste email addresses here, one per line..."></textarea>
+
+        <button
+          type="button"
+          onclick="checkForDuplicates()">
+          Check duplicates
+        </button>
+
+        <div id="dup-result" class="results-area"></div>
+
+      </div>
+
+    </section>
+
+
+    <!-- =================================================
+         GMAIL FORMATTER
+    ================================================== -->
+
+    <section class="section" id="formatter">
+
+      <div class="section-heading">
+        <div>
+          <h2>Gmail Formatter</h2>
+          <p>Organise and clean Gmail address lists.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+
+        <label for="format-input">
+          Input email addresses
+        </label>
+
+        <textarea
+          id="format-input"
+          rows="12"
+          placeholder="Paste Gmail addresses here..."></textarea>
+
+        <button
+          type="button"
+          onclick="formatGmailVariations()">
+          Format emails
+        </button>
+
+        <div id="format-output" class="results-area"></div>
+
+      </div>
+
+    </section>
+
+
+    <!-- =================================================
+         FAKE ACCOUNT GENERATOR
+    ================================================== -->
+
+    <section class="section" id="fake">
+
+      <div class="section-heading">
+        <div>
+          <h2>Fake Account Generator</h2>
+          <p>Generate sample email addresses for testing.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+
+        <p class="info-text">
+          Generates sample data only. These are not real accounts.
+        </p>
+
+        <button
+          type="button"
+          onclick="generateFakeAccounts()">
+          Generate sample accounts
+        </button>
+
+        <div id="fake-output" class="results-area"></div>
+
+      </div>
+
+    </section>
+
+
+    <!-- =================================================
+         AI HELP DESK
+    ================================================== -->
+
+    <section class="section" id="help">
+
+      <div class="section-heading">
+        <div>
+          <h2>AI Help Desk</h2>
+          <p>Get assistance with the tools.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+
+        <label for="user-question">
+          Your question
+        </label>
+
+        <textarea
+          id="user-question"
+          rows="5"
+          placeholder="What would you like help with?"></textarea>
+
+        <button
+          type="button"
+          onclick="askOpenAI()">
+          Ask AI
+        </button>
+
+        <div id="ai-response" class="results-area"></div>
+
+      </div>
+
+    </section>
+
+
+    <!-- =================================================
+         SHARED SESSIONS
+    ================================================== -->
+
+    <section class="section" id="shared">
+
+      <div class="section-heading">
+        <div>
+          <h2>Shared Sessions</h2>
+          <p>Manage account lists together with collaborators.</p>
+        </div>
+      </div>
+
+
+      <!-- ACTIVE SESSION DETAILS -->
+
+      <div class="panel">
+
+        <div class="session-header">
+
+          <div>
+            <h3>Active session</h3>
+            <p id="active-session-name">
+              No session selected
+            </p>
+          </div>
+
+          <span id="session-sync-status" class="status-indicator">
+            <span class="status-dot"></span>
+            Not connected
+          </span>
+
+        </div>
+
+        <div class="session-code-display">
+
+          <div>
+            <span class="field-caption">
+              SESSION CODE
+            </span>
+
+            <strong id="active-session-code">
+              —
+            </strong>
+          </div>
+
+          <button
+            type="button"
+            class="secondary-button"
+            onclick="copySessionCode()">
+            Copy code
+          </button>
+
+        </div>
+
+        <div class="button-row">
+
+          <button
+            type="button"
+            class="secondary-button"
+            onclick="loadSharedAccounts()">
+            Refresh accounts
+          </button>
+
+          <button
+            type="button"
+            class="secondary-button"
+            onclick="leaveSharedSession()">
+            Leave session
+          </button>
+
+        </div>
+
+      </div>
+
+
+      <!-- CREATE SESSION -->
+
+      <div class="panel">
+
+        <h3>Create a new session</h3>
+
+        <p>
+          Create an independent workspace. Creating another session
+          will not delete your existing sessions.
+        </p>
+
+        <button
+          type="button"
+          onclick="createSharedSession()">
+          + Create new session
+        </button>
+
+      </div>
+
+
+      <!-- JOIN SESSION -->
+
+      <div class="panel">
+
+        <h3>Join an existing session</h3>
+
+        <label for="session-code-input">
+          Shared session code
+        </label>
+
+        <input
+          id="session-code-input"
+          type="text"
+          placeholder="TRAGAHA-XXXXXXXXXXXX"
+          autocomplete="off">
+
+        <button
+          type="button"
+          onclick="joinSharedSession()">
+          Join session
+        </button>
+
+      </div>
+
+
+      <!-- ADD ACCOUNT -->
+
+      <div class="panel">
+
+        <h3>Add individual account</h3>
+
+        <label for="shared-account-email">
+          Email address
+        </label>
+
+        <input
+          id="shared-account-email"
+          type="email"
+          placeholder="example@gmail.com">
+
+        <label for="shared-account-coins">
+          Coin balance
+        </label>
+
+        <input
+          id="shared-account-coins"
+          type="number"
+          min="0"
+          step="1"
+          placeholder="1000">
+
+        <button
+          type="button"
+          onclick="addAccountToSharedSession()">
+          Add account
+        </button>
+
+      </div>
+
+
+      <!-- BULK IMPORT -->
+
+      <div class="panel">
+
+        <h3>Bulk import accounts</h3>
+
+        <p>
+          Paste an account report directly into this box.
+          Accounts will be added to the currently selected session.
+        </p>
+
+        <label for="shared-import-input">
+          Account report
+        </label>
+
+        <textarea
+          id="shared-import-input"
+          rows="10"
+          placeholder="1. example@gmail.com — 💰 1078 Coins ✅
+2. example2@gmail.com — 💰 250 Coins ❌"></textarea>
+
+        <button
+          type="button"
+          onclick="importSharedAccounts()">
+          Import accounts
+        </button>
+
+      </div>
+
+
+      <!-- ACCOUNT STATISTICS -->
+
+      <div class="panel">
+
+        <h3>Account overview</h3>
+
+        <div class="shared-session-stats">
+
+          <div>
+            <strong id="shared-total">0</strong>
+            <span>Total accounts</span>
+          </div>
+
+          <div>
+            <strong id="shared-used">0</strong>
+            <span>Used</span>
+          </div>
+
+          <div>
+            <strong id="shared-unused">0</strong>
+            <span>Unused</span>
+          </div>
+
+        </div>
+
+        <span id="shared-account-count">
+          0 accounts
+        </span>
+
+      </div>
+
+
+      <!-- SHARED ACCOUNT TABLE -->
+
+      <div class="panel">
+
+        <div class="table-heading">
+
+          <div>
+            <h3>Shared accounts</h3>
+            <p>Changes are synchronised between session members.</p>
+          </div>
+
+        </div>
+
+        <div class="table-wrapper">
+
+          <table id="shared-accounts-table">
+
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Coins</th>
+                <th>Status</th>
+                <th>Used</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody id="shared-accounts-body">
+
+              <tr>
+                <td colspan="5" class="empty-state">
+                  Create or join a session to view accounts.
+                </td>
+              </tr>
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+        <div class="button-row">
+
+          <button
+            type="button"
+            class="secondary-button"
+            onclick="exportSharedAccounts(false)">
+            Export all accounts
+          </button>
+
+          <button
+            type="button"
+            class="secondary-button"
+            onclick="exportSharedAccounts(true)">
+            Export unused accounts
+          </button>
+
+        </div>
+
+      </div>
+
+
+      <!-- ACTIVITY HISTORY -->
+
+      <div class="panel">
+
+        <h3>Activity history</h3>
+
+        <button
+          type="button"
+          class="secondary-button"
+          onclick="loadSessionHistory()">
+          Load activity history
+        </button>
+
+        <div id="shared-history" class="results-area">
+          <p>Activity history will appear here.</p>
+        </div>
+
+      </div>
+
+
+      <!-- OWNER CONTROLS -->
+
+      <div
+        class="panel"
+        id="owner-controls"
+        style="display:none">
+
+        <h3>Session administration</h3>
+
+        <p>
+          Only the session owner can close the session.
+        </p>
+
+        <button
+          type="button"
+          class="danger-button"
+          onclick="closeSharedSession()">
+          Close session
+        </button>
+
+      </div>
+
+    </section>
 
   </main>
 
-  <!-- ================= FOOTER ================= -->
 
-  <footer>
-    <p>&copy; 2026 One Two Gmail Tool</p>
+  <!-- FOOTER -->
+
+  <footer class="app-footer">
+    <p>
+      TRAGAHA Tools
+      <span id="app-year"></span>
+    </p>
+
+    <p>Gmail Management Suite</p>
   </footer>
 
-  <!-- ================= SPINNER ================= -->
+</div>
 
-  <div id="spinner-overlay">
-    <div class="spinner"></div>
+
+<!-- CRASH WARNING MODAL -->
+
+<div
+  id="crash-warning-modal"
+  class="modal"
+  style="display:none">
+
+  <div class="modal-content">
+
+    <h2>Large generation request</h2>
+
+    <p>
+      This request exceeds the configured variation limit.
+      Reduce the username length to continue.
+    </p>
+
+    <button
+      type="button"
+      onclick="dismissCrashWarning()">
+      Close
+    </button>
+
   </div>
 
-  <!-- ================= PERFORMANCE WARNING ================= -->
+</div>
 
-  <div id="crash-warning-modal" class="modal">
 
-    <div class="modal-content">
+<!-- ACCESS CODE MODAL -->
 
-      <h2>⚠️ Performance Warning</h2>
+<div
+  id="access-modal"
+  class="modal"
+  style="display:none">
 
-      <p>
-        Generating too many variations may slow or crash your device.
-      </p>
+  <div class="modal-content">
 
-      <button onclick="dismissCrashWarning()">
-        I Understand
+    <h2>Access required</h2>
+
+    <p>Enter your access code to continue.</p>
+
+    <form id="access-form">
+
+      <label for="access-code">
+        Access code
+      </label>
+
+      <input
+        id="access-code"
+        type="password"
+        autocomplete="current-password"
+        placeholder="Enter access code"
+        required>
+
+      <button type="submit">
+        Continue
       </button>
 
-    </div>
+      <p id="access-error" class="error-message"></p>
+
+    </form>
 
   </div>
 
-  <!-- ================= LOCKDOWN ================= -->
+</div>
 
-  <div id="lockdown-modal" class="modal">
 
-    <div class="modal-content">
+<!-- FOOTER SCRIPT -->
 
-      <h2>🔒 SYSTEM LOCKDOWN</h2>
+<script>
+  document.getElementById("app-year").textContent =
+    new Date().getFullYear();
 
-      <p>
-        Too many invalid access attempts.
-        <br>
-        This terminal has been locked.
-      </p>
+  document.getElementById("access-form")
+    ?.addEventListener("submit", function(event) {
+      event.preventDefault();
+      submitAccessCode();
+    });
+</script>
 
-    </div>
-
-  </div>
-
-  <!-- ================= THEME ================= -->
-
-  <button
-    id="theme-toggle"
-    title="Toggle Theme"
-    type="button"
-  >
-    🌙
-  </button>
+<script src="script.js" defer></script>
 
 </body>
 </html>
