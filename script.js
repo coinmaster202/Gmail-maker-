@@ -1,19 +1,20 @@
 
 /* =========================================================
    ONE TWO GMAIL TOOL
-   VERSION: SHARED SESSION EDITION
-   Backend: /api/shared-sessions
-   Database: Supabase
+   VERSION: SQLITE SHARED SESSION EDITION
+   Backend: Ubuntu SQLite API
    ========================================================= */
 
 /* ================= CONFIGURATION ================= */
 
-const API_URL = "/api/shared-sessions";
+const API_URL = "https://api.tragaha.uk/api/shared-sessions";
 const SESSION_STORAGE_KEY = "onetwo_shared_sessions";
 const ACTIVE_SESSION_KEY = "onetwo_active_session";
+
 const MAX_ATTEMPTS = 5;
 const ATTEMPT_KEY = "invalid_attempts";
 const LAST_ATTEMPT_KEY = "last_attempt_time";
+
 const MAX_VARIATIONS = 50000;
 const SYNC_INTERVAL = 3000;
 
@@ -22,10 +23,13 @@ const SYNC_INTERVAL = 3000;
 let latestVariations = [];
 let importedAccounts = [];
 let sharedAccounts = [];
+
 let accessMode = "";
 let pollTimer = null;
 let pollBusy = false;
 let lastAccountSnapshot = "";
+
+let initialized = false;
 
 /* ================= HELPERS ================= */
 
@@ -59,13 +63,17 @@ function saveStoredSessions(sessions) {
 function getActiveSession() {
   const code = localStorage.getItem(ACTIVE_SESSION_KEY);
 
-  return getStoredSessions().find(s => s.code === code) || null;
+  return getStoredSessions().find(
+    session => session.code === code
+  ) || null;
 }
 
 function setActiveSession(code) {
   localStorage.setItem(ACTIVE_SESSION_KEY, code);
+
   lastAccountSnapshot = "";
   sharedAccounts = [];
+
   renderSessionManager();
   loadSharedAccounts();
 }
@@ -110,7 +118,10 @@ async function sessionAPI(action, extra = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok || !data.success) {
-    throw new Error(data.error || "API request failed.");
+    throw new Error(
+      data.error ||
+      `API request failed (${response.status}).`
+    );
   }
 
   return data;
@@ -143,20 +154,26 @@ function saveSession(session) {
   }
 
   saveStoredSessions(sessions);
-  localStorage.setItem(ACTIVE_SESSION_KEY, session.code);
+
+  localStorage.setItem(
+    ACTIVE_SESSION_KEY,
+    session.code
+  );
 
   lastAccountSnapshot = "";
 }
 
 /* =========================================================
    SHARED SESSION INTERFACE
-   Automatically inserted into the CSV section.
-   ========================================================= */
+========================================================= */
 
 function injectSessionInterface() {
   const csvSection = document.getElementById("csv");
 
-  if (!csvSection || document.getElementById("shared-session-manager")) {
+  if (
+    !csvSection ||
+    document.getElementById("shared-session-manager")
+  ) {
     return;
   }
 
@@ -186,6 +203,7 @@ function injectSessionInterface() {
       <div id="active-session-details"></div>
 
       <div class="shared-session-actions">
+
         <button type="button" id="create-session-btn">
           + Create New Session
         </button>
@@ -200,6 +218,7 @@ function injectSessionInterface() {
         <button type="button" id="join-session-btn">
           Join Existing Session
         </button>
+
       </div>
 
     </div>
@@ -254,7 +273,7 @@ function injectSessionInterface() {
       <h3>Import accounts into session</h3>
 
       <p>
-        First paste your account results into the CSV converter below,
+        Paste your account results into the CSV converter below,
         then import them into the selected session.
       </p>
 
@@ -288,8 +307,11 @@ function injectSessionInterface() {
 
     </div>
 
-    <div class="shared-session-card" id="owner-controls"
-      style="display:none">
+    <div
+      class="shared-session-card"
+      id="owner-controls"
+      style="display:none"
+    >
 
       <h3>Session administration</h3>
 
@@ -300,7 +322,6 @@ function injectSessionInterface() {
     </div>
   `;
 
-  // Insert before the existing CSV input.
   csvSection.insertBefore(manager, csvSection.firstChild);
 
   bindSessionControls();
@@ -351,27 +372,39 @@ function renderSessionManager() {
 
   selector.innerHTML = `
     <option value="">Select a session</option>
+
     ${sessions.map(session => `
       <option
         value="${escapeHTML(session.code)}"
         ${active?.code === session.code ? "selected" : ""}
       >
-        ${escapeHTML(session.name)} (${escapeHTML(session.code)})
+        ${escapeHTML(session.name)}
+        (${escapeHTML(session.code)})
       </option>
     `).join("")}
   `;
 
-  const details = document.getElementById("active-session-details");
+  const details = document.getElementById(
+    "active-session-details"
+  );
 
   if (details) {
     details.innerHTML = active ? `
       <div class="session-code-display">
+
         <span>SHARED SESSION CODE</span>
+
         <strong>${escapeHTML(active.code)}</strong>
-        <button type="button" onclick="copySessionCode()">
+
+        <button
+          type="button"
+          onclick="copySessionCode()"
+        >
           Copy code
         </button>
+
         <span>Role: ${escapeHTML(active.role)}</span>
+
       </div>
     ` : "<p>Create or join a session to begin.</p>";
   }
@@ -417,6 +450,8 @@ async function copySessionCode() {
 async function createSharedSession() {
   const button = document.getElementById("create-session-btn");
 
+  if (!button) return;
+
   try {
     button.disabled = true;
     button.textContent = "Creating...";
@@ -439,10 +474,12 @@ async function createSharedSession() {
     };
 
     saveSession(session);
+
     renderSessionManager();
 
     sharedAccounts = [];
     renderSharedAccounts();
+
     await loadSharedAccounts();
 
     alert(
@@ -464,9 +501,13 @@ async function createSharedSession() {
 async function joinSharedSession() {
   const input = document.getElementById("join-session-code");
 
+  if (!input) return;
+
   const code = input.value.trim().toUpperCase();
 
-  if (!code) return alert("Enter a session code.");
+  if (!code) {
+    return alert("Enter a session code.");
+  }
 
   try {
     const result = await sessionAPI("join", {
@@ -488,6 +529,7 @@ async function joinSharedSession() {
     input.value = "";
 
     renderSessionManager();
+
     await loadSharedAccounts();
 
     alert("Successfully joined the shared session.");
@@ -500,7 +542,10 @@ async function joinSharedSession() {
 /* ================= LOAD SHARED ACCOUNTS ================= */
 
 async function loadSharedAccounts() {
-  if (!getActiveSession()) return;
+  if (!getActiveSession()) {
+    renderSharedAccounts();
+    return;
+  }
 
   try {
     const result = await sessionAPI(
@@ -508,10 +553,14 @@ async function loadSharedAccounts() {
       sessionCredentials()
     );
 
-    const snapshot = JSON.stringify(result.accounts);
+    const accounts = Array.isArray(result.accounts)
+      ? result.accounts
+      : [];
+
+    const snapshot = JSON.stringify(accounts);
 
     if (snapshot !== lastAccountSnapshot) {
-      sharedAccounts = result.accounts || [];
+      sharedAccounts = accounts;
       lastAccountSnapshot = snapshot;
 
       renderSharedAccounts();
@@ -522,7 +571,8 @@ async function loadSharedAccounts() {
 
     if (syncInfo) {
       syncInfo.textContent =
-        "Last synchronised: " + new Date().toLocaleTimeString();
+        "Last synchronised: " +
+        new Date().toLocaleTimeString();
     }
 
     updateConnectionStatus(true);
@@ -542,7 +592,6 @@ async function loadSharedAccounts() {
 
 async function syncSessions() {
   if (pollBusy || document.hidden) return;
-
   if (!getActiveSession()) return;
 
   pollBusy = true;
@@ -555,9 +604,14 @@ async function syncSessions() {
 }
 
 function startSessionSync() {
-  if (pollTimer) clearInterval(pollTimer);
+  if (pollTimer) {
+    clearInterval(pollTimer);
+  }
 
-  pollTimer = setInterval(syncSessions, SYNC_INTERVAL);
+  pollTimer = setInterval(
+    syncSessions,
+    SYNC_INTERVAL
+  );
 }
 
 document.addEventListener("visibilitychange", () => {
@@ -584,10 +638,14 @@ function renderSharedAccounts() {
   }
 
   const session = getActiveSession();
+
   const canEdit = ["owner", "editor"].includes(session.role);
 
   output.innerHTML = sharedAccounts.map((account, index) => `
-    <div class="csv-account-row" data-account-id="${escapeHTML(account.id)}">
+    <div
+      class="csv-account-row"
+      data-account-id="${escapeHTML(account.id)}"
+    >
 
       <div class="csv-account-details">
 
@@ -601,6 +659,7 @@ function renderSharedAccounts() {
               ? "Unknown"
               : Number(account.coins).toLocaleString() + " Coins"
           }
+
           · ${escapeHTML(account.status)}
         </div>
 
@@ -611,19 +670,23 @@ function renderSharedAccounts() {
           type="checkbox"
           ${account.used ? "checked" : ""}
           ${canEdit ? "" : "disabled"}
-          onchange="updateSharedUsed('${account.id}', this.checked)"
+          onchange="updateSharedUsed('${escapeHTML(account.id)}', this.checked)"
         >
         Used
       </label>
 
       ${canEdit ? `
-        <button type="button"
-          onclick="editSharedCoins('${account.id}')">
+        <button
+          type="button"
+          onclick="editSharedCoins('${escapeHTML(account.id)}')"
+        >
           Coins
         </button>
 
-        <button type="button"
-          onclick="deleteSharedAccount('${account.id}')">
+        <button
+          type="button"
+          onclick="deleteSharedAccount('${escapeHTML(account.id)}')"
+        >
           Delete
         </button>
       ` : ""}
@@ -636,22 +699,33 @@ function renderSharedAccounts() {
 
 function updateSharedStatistics() {
   const total = sharedAccounts.length;
-  const used = sharedAccounts.filter(account => account.used).length;
+
+  const used = sharedAccounts.filter(
+    account => account.used
+  ).length;
+
   const unused = total - used;
 
-  document.getElementById("shared-total").textContent = total;
-  document.getElementById("shared-used").textContent = used;
-  document.getElementById("shared-unused").textContent = unused;
+  const totalElement = document.getElementById("shared-total");
+  const usedElement = document.getElementById("shared-used");
+  const unusedElement = document.getElementById("shared-unused");
+
+  if (totalElement) totalElement.textContent = total;
+  if (usedElement) usedElement.textContent = used;
+  if (unusedElement) unusedElement.textContent = unused;
 }
 
 /* ================= UPDATE USED STATUS ================= */
 
 async function updateSharedUsed(accountId, used) {
-  const account = sharedAccounts.find(a => a.id === accountId);
+  const account = sharedAccounts.find(
+    item => item.id === accountId
+  );
 
   if (!account) return;
 
   const previous = account.used;
+
   account.used = used;
 
   renderSharedAccounts();
@@ -669,8 +743,10 @@ async function updateSharedUsed(accountId, used) {
 
   } catch (error) {
     account.used = previous;
+
     renderSharedAccounts();
     updateSharedStatistics();
+
     alert(error.message);
   }
 }
@@ -678,7 +754,9 @@ async function updateSharedUsed(accountId, used) {
 /* ================= EDIT COINS ================= */
 
 async function editSharedCoins(accountId) {
-  const account = sharedAccounts.find(a => a.id === accountId);
+  const account = sharedAccounts.find(
+    item => item.id === accountId
+  );
 
   if (!account) return;
 
@@ -692,7 +770,9 @@ async function editSharedCoins(accountId) {
   const coins = Number(value);
 
   if (!Number.isSafeInteger(coins) || coins < 0) {
-    return alert("Enter a valid non-negative whole number.");
+    return alert(
+      "Enter a valid non-negative whole number."
+    );
   }
 
   try {
@@ -713,7 +793,9 @@ async function editSharedCoins(accountId) {
 /* ================= DELETE SHARED ACCOUNT ================= */
 
 async function deleteSharedAccount(accountId) {
-  const account = sharedAccounts.find(a => a.id === accountId);
+  const account = sharedAccounts.find(
+    item => item.id === accountId
+  );
 
   if (!account) return;
 
@@ -737,6 +819,7 @@ async function deleteSharedAccount(accountId) {
 
 function parseAccountResults(input) {
   const lines = input.split(/\r?\n/).filter(Boolean);
+
   const accounts = [];
 
   for (const line of lines) {
@@ -787,9 +870,13 @@ function parseAccountResults(input) {
 /* ================= CSV CONVERTER ================= */
 
 function convertToCSV() {
-  const input = document.getElementById("csv-input")?.value.trim() || "";
+  const input = document
+    .getElementById("csv-input")
+    ?.value.trim() || "";
 
-  if (!input) return alert("Paste account results first.");
+  if (!input) {
+    return alert("Paste account results first.");
+  }
 
   importedAccounts = parseAccountResults(input);
 
@@ -803,27 +890,37 @@ function convertToCSV() {
 
   if (preview) {
     preview.innerHTML = `
-      <p><strong>${count}</strong> unique accounts ready to import.</p>
+      <p>
+        <strong>${count}</strong>
+        unique accounts ready to import.
+      </p>
+
       <ul>
         ${importedAccounts.slice(0, 20).map(account => `
-          <li>${escapeHTML(account.email)} · ${
-            account.coins == null
-              ? "Unknown coins"
-              : account.coins.toLocaleString() + " Coins"
-          }</li>
+          <li>
+            ${escapeHTML(account.email)}
+            · ${
+              account.coins == null
+                ? "Unknown coins"
+                : account.coins.toLocaleString() + " Coins"
+            }
+          </li>
         `).join("")}
       </ul>
-      ${count > 20 ? `<p>And ${count - 20} more...</p>` : ""}
+
+      ${count > 20
+        ? `<p>And ${count - 20} more...</p>`
+        : ""}
     `;
   }
 
   const stats = document.getElementById("csv-stats");
 
   if (stats) {
-    stats.textContent = `${count} unique accounts parsed successfully.`;
+    stats.textContent =
+      `${count} unique accounts parsed successfully.`;
   }
 
-  // Also retain a CSV download option.
   exportImportedAccounts();
 }
 
@@ -845,7 +942,9 @@ async function importAccountsToSession() {
       actorLabel: "Collaborator"
     });
 
-    alert(`${result.added} accounts imported successfully.`);
+    alert(
+      `${result.added} accounts imported successfully.`
+    );
 
     importedAccounts = [];
 
@@ -865,7 +964,12 @@ async function importAccountsToSession() {
 function exportImportedAccounts() {
   if (!importedAccounts.length) return;
 
-  const headers = ["Email", "Coins", "Status", "Used"];
+  const headers = [
+    "Email",
+    "Coins",
+    "Status",
+    "Used"
+  ];
 
   const rows = importedAccounts.map(account => [
     account.email,
@@ -923,7 +1027,9 @@ function exportSharedAccounts(unusedOnly = false) {
     new Blob(["\uFEFF", csv], {
       type: "text/csv;charset=utf-8"
     }),
-    unusedOnly ? "shared_unused_accounts.csv" : "shared_accounts.csv"
+    unusedOnly
+      ? "shared_unused_accounts.csv"
+      : "shared_accounts.csv"
   );
 }
 
@@ -936,23 +1042,35 @@ async function loadSessionHistory() {
 
   const output = document.getElementById("shared-history");
 
-  try {
-    const result = await sessionAPI(
-      "history",
-      {
-        ...sessionCredentials(),
-        limit: 50
-      }
-    );
+  if (!output) return;
 
-    output.innerHTML = result.history.map(item => `
+  try {
+    const result = await sessionAPI("history", {
+      ...sessionCredentials(),
+      limit: 50
+    });
+
+    const history = Array.isArray(result.history)
+      ? result.history
+      : [];
+
+    output.innerHTML = history.map(item => `
       <div class="history-entry">
-        <strong>${escapeHTML(item.actor_label)}</strong>
+
+        <strong>
+          ${escapeHTML(item.actor_label)}
+        </strong>
+
         ${escapeHTML(item.action)}
+
         ${item.account_email
           ? `· ${escapeHTML(item.account_email)}`
           : ""}
-        <small>${new Date(item.created_at).toLocaleString()}</small>
+
+        <small>
+          ${new Date(item.created_at).toLocaleString()}
+        </small>
+
       </div>
     `).join("") || "<p>No activity recorded.</p>";
 
@@ -970,24 +1088,24 @@ async function closeSharedSession() {
     return alert("Only the session owner can close it.");
   }
 
-  if (!confirm("Close this session? Other members will lose access.")) {
+  if (!confirm(
+    "Close this session? Other members will lose access."
+  )) {
     return;
   }
 
   try {
-    await sessionAPI(
-      "close",
-      {
-        ...sessionCredentials(),
-        actorLabel: "Owner"
-      }
-    );
+    await sessionAPI("close", {
+      ...sessionCredentials(),
+      actorLabel: "Owner"
+    });
 
     const sessions = getStoredSessions().filter(
       item => item.code !== session.code
     );
 
     saveStoredSessions(sessions);
+
     localStorage.removeItem(ACTIVE_SESSION_KEY);
 
     sharedAccounts = [];
@@ -995,6 +1113,7 @@ async function closeSharedSession() {
 
     renderSessionManager();
     renderSharedAccounts();
+    updateSharedStatistics();
 
     alert("Session closed.");
 
@@ -1005,7 +1124,7 @@ async function closeSharedSession() {
 
 /* =========================================================
    ORIGINAL GMAIL FUNCTIONALITY
-   ========================================================= */
+========================================================= */
 
 /* ================= INVALID ATTEMPTS ================= */
 
@@ -1013,7 +1132,10 @@ async function closeSharedSession() {
   const now = Date.now();
 
   const lastTry =
-    parseInt(localStorage.getItem(LAST_ATTEMPT_KEY), 10) || 0;
+    parseInt(
+      localStorage.getItem(LAST_ATTEMPT_KEY),
+      10
+    ) || 0;
 
   if (now - lastTry > 15 * 60 * 1000) {
     localStorage.removeItem(ATTEMPT_KEY);
@@ -1030,7 +1152,9 @@ function recordInvalidAttempt() {
   localStorage.setItem(ATTEMPT_KEY, attempts);
   localStorage.setItem(LAST_ATTEMPT_KEY, Date.now());
 
-  if (attempts >= MAX_ATTEMPTS) triggerSystemWipe();
+  if (attempts >= MAX_ATTEMPTS) {
+    triggerSystemWipe();
+  }
 }
 
 function resetInvalidAttempts() {
@@ -1051,22 +1175,31 @@ function triggerSystemWipe() {
 async function submitAccessCode() {
   const input = document.getElementById("access-code");
 
-  if (!input) return alert("Access input missing.");
+  if (!input) {
+    return alert("Access input missing.");
+  }
 
   const code = input.value.trim();
 
-  if (!code) return alert("Enter access code.");
+  if (!code) {
+    return alert("Enter access code.");
+  }
 
   try {
-    const response = await fetch("/api/validate-access-code", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ code })
-    });
+    const response = await fetch(
+      "/api/validate-access-code",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ code })
+      }
+    );
 
-    if (!response.ok) throw new Error("Server error.");
+    if (!response.ok) {
+      throw new Error("Server error.");
+    }
 
     const data = await response.json();
 
@@ -1079,7 +1212,9 @@ async function submitAccessCode() {
 
     const panel = document.getElementById("generator-panel");
 
-    if (panel) panel.style.display = "block";
+    if (panel) {
+      panel.style.display = "block";
+    }
 
     resetInvalidAttempts();
 
@@ -1091,20 +1226,24 @@ async function submitAccessCode() {
 
 /* ================= THEME ================= */
 
-const toggleBtn = document.getElementById("theme-toggle");
+function initializeTheme() {
+  const toggleBtn = document.getElementById("theme-toggle");
 
-if (toggleBtn) {
+  if (!toggleBtn) return;
+
   toggleBtn.onclick = () => {
     document.body.classList.toggle("dark");
 
     toggleBtn.textContent =
-      document.body.classList.contains("dark") ? "☀️" : "🌙";
+      document.body.classList.contains("dark")
+        ? "☀️"
+        : "🌙";
   };
 }
 
 /* ================= TABS ================= */
 
-(function initTabs() {
+function initializeTabs() {
   const tabs = document.querySelectorAll(".tab");
   const sections = document.querySelectorAll(".section");
 
@@ -1112,21 +1251,34 @@ if (toggleBtn) {
 
   function showSection(id) {
     sections.forEach(section => {
-      section.style.display = section.id === id ? "block" : "none";
-      section.classList.toggle("active", section.id === id);
+      section.style.display =
+        section.id === id ? "block" : "none";
+
+      section.classList.toggle(
+        "active",
+        section.id === id
+      );
     });
 
     tabs.forEach(tab => {
-      tab.classList.toggle("active", tab.dataset.tab === id);
+      tab.classList.toggle(
+        "active",
+        tab.dataset.tab === id
+      );
     });
 
-    const aiPanel = document.getElementById("ai-response-panel");
+    const aiPanel = document.getElementById(
+      "ai-response-panel"
+    );
 
     if (aiPanel) {
-      aiPanel.style.display = id === "help" ? "block" : "none";
+      aiPanel.style.display =
+        id === "help" ? "block" : "none";
     }
 
-    if (id === "csv") syncSessions();
+    if (id === "csv") {
+      syncSessions();
+    }
   }
 
   const active = document.querySelector(".tab.active");
@@ -1136,14 +1288,16 @@ if (toggleBtn) {
   tabs.forEach(tab => {
     tab.onclick = () => showSection(tab.dataset.tab);
   });
-})();
+}
 
 /* ================= GMAIL GENERATOR ================= */
 
 function generateEmails() {
   const userEl = document.getElementById("gmail-user");
 
-  if (!userEl) return alert("Missing Gmail field.");
+  if (!userEl) {
+    return alert("Missing Gmail field.");
+  }
 
   const username = userEl.value.trim();
 
@@ -1161,7 +1315,9 @@ function generateEmails() {
   }
 
   if (total > MAX_VARIATIONS) {
-    const modal = document.getElementById("crash-warning-modal");
+    const modal = document.getElementById(
+      "crash-warning-modal"
+    );
 
     if (modal) modal.style.display = "flex";
 
@@ -1170,7 +1326,8 @@ function generateEmails() {
 
   latestVariations = [];
 
-  const variationCount = 1n << BigInt(username.length - 1);
+  const variationCount =
+    1n << BigInt(username.length - 1);
 
   for (let mask = 1n; mask < variationCount; mask++) {
     let result = "";
@@ -1180,7 +1337,10 @@ function generateEmails() {
 
       if (
         i < username.length - 1 &&
-        (mask & (1n << BigInt(username.length - 2 - i)))
+        (
+          mask &
+          (1n << BigInt(username.length - 2 - i))
+        )
       ) {
         result += ".";
       }
@@ -1193,7 +1353,11 @@ function generateEmails() {
 
   if (list) {
     list.innerHTML = `
-      <p>Showing first 300 of ${latestVariations.length} variations.</p>
+      <p>
+        Showing first 300 of
+        ${latestVariations.length} variations.
+      </p>
+
       <ul>
         ${latestVariations.slice(0, 300).map(email =>
           `<li>${escapeHTML(email)}</li>`
@@ -1210,7 +1374,9 @@ function copyEmails() {
     return alert("Nothing to copy.");
   }
 
-  navigator.clipboard.writeText(latestVariations.join("\n"))
+  navigator.clipboard.writeText(
+    latestVariations.join("\n")
+  )
     .then(() => alert("Copied!"))
     .catch(() => alert("Copy failed."));
 }
@@ -1241,9 +1407,13 @@ function groupEmailsByCanonical(list) {
   list.forEach(raw => {
     const canon = normalizeEmail(raw);
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(canon)) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(canon)) {
+      return;
+    }
 
-    if (!groups[canon]) groups[canon] = [];
+    if (!groups[canon]) {
+      groups[canon] = [];
+    }
 
     groups[canon].push(raw.trim());
   });
@@ -1252,9 +1422,13 @@ function groupEmailsByCanonical(list) {
 }
 
 function checkForDuplicates() {
-  const raw = document.getElementById("dup-input")?.value.trim() || "";
+  const raw = document
+    .getElementById("dup-input")
+    ?.value.trim() || "";
 
-  if (!raw) return alert("Paste emails first.");
+  if (!raw) {
+    return alert("Paste emails first.");
+  }
 
   const lines = raw.split(/\r?\n/);
 
@@ -1287,6 +1461,7 @@ function checkForDuplicates() {
 
   output.innerHTML = `
     <p>Found ${count} duplicates.</p>
+
     <ul>
       ${duplicates.map(([email, arr]) => `
         <li>
@@ -1301,9 +1476,13 @@ function checkForDuplicates() {
 /* ================= GMAIL FORMATTER ================= */
 
 function formatGmailVariations() {
-  const raw = document.getElementById("format-input")?.value.trim() || "";
+  const raw = document
+    .getElementById("format-input")
+    ?.value.trim() || "";
 
-  if (!raw) return alert("Paste variations first.");
+  if (!raw) {
+    return alert("Paste variations first.");
+  }
 
   const emails = raw.split(/\r?\n/).map(line => {
     const match = line.match(
@@ -1334,10 +1513,20 @@ function formatGmailVariations() {
 /* ================= FAKE GENERATOR ================= */
 
 function generateFakeAccounts() {
-  const names = ["alex", "jordan", "mika", "sam", "taylor", "kai"];
+  const names = [
+    "alex",
+    "jordan",
+    "mika",
+    "sam",
+    "taylor",
+    "kai"
+  ];
 
   const accounts = Array.from({ length: 10 }, () => {
-    const name = names[Math.floor(Math.random() * names.length)];
+    const name = names[
+      Math.floor(Math.random() * names.length)
+    ];
+
     const num = Math.floor(100 + Math.random() * 900);
 
     return `${name}${num}@gmail.com`;
@@ -1348,7 +1537,9 @@ function generateFakeAccounts() {
   if (output) {
     output.innerHTML = `
       <ul>
-        ${accounts.map(email => `<li>${escapeHTML(email)}</li>`).join("")}
+        ${accounts.map(email =>
+          `<li>${escapeHTML(email)}</li>`
+        ).join("")}
       </ul>
     `;
   }
@@ -1362,7 +1553,9 @@ async function askOpenAI() {
 
   if (!input || !output) return;
 
-  if (!input.value.trim()) return alert("Type a question first.");
+  if (!input.value.trim()) {
+    return alert("Type a question first.");
+  }
 
   output.textContent = "Thinking...";
 
@@ -1377,11 +1570,12 @@ async function askOpenAI() {
       })
     });
 
-    if (!response.ok) throw new Error("AI request failed.");
+    if (!response.ok) {
+      throw new Error("AI request failed.");
+    }
 
     const data = await response.json();
 
-    // Use textContent to avoid injecting untrusted HTML.
     output.textContent = data.reply || "No response.";
 
   } catch (error) {
@@ -1392,16 +1586,26 @@ async function askOpenAI() {
 /* ================= MODALS ================= */
 
 function dismissCrashWarning() {
-  const modal = document.getElementById("crash-warning-modal");
+  const modal = document.getElementById(
+    "crash-warning-modal"
+  );
 
-  if (modal) modal.style.display = "none";
+  if (modal) {
+    modal.style.display = "none";
+  }
 }
 
 /* ================= INITIALIZATION ================= */
 
 function initializeTool() {
+  if (initialized) return;
+
+  initialized = true;
+
   injectSessionInterface();
   renderSessionManager();
+  initializeTheme();
+  initializeTabs();
   startSessionSync();
 
   if (getActiveSession()) {
@@ -1412,6 +1616,7 @@ function initializeTool() {
 /* ================= EXPOSE FUNCTIONS ================= */
 
 window.submitAccessCode = submitAccessCode;
+
 window.generateEmails = generateEmails;
 window.copyEmails = copyEmails;
 window.downloadEmails = downloadEmails;
@@ -1429,9 +1634,20 @@ window.updateSharedUsed = updateSharedUsed;
 window.editSharedCoins = editSharedCoins;
 window.deleteSharedAccount = deleteSharedAccount;
 
-window.addEventListener("DOMContentLoaded", initializeTool);
+window.createSharedSession = createSharedSession;
+window.joinSharedSession = joinSharedSession;
+window.loadSharedAccounts = loadSharedAccounts;
+window.importAccountsToSession = importAccountsToSession;
+window.exportSharedAccounts = exportSharedAccounts;
+window.loadSessionHistory = loadSessionHistory;
+window.closeSharedSession = closeSharedSession;
 
-// Script uses defer, so DOM is normally ready already.
-if (document.readyState !== "loading") {
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    initializeTool,
+    { once: true }
+  );
+} else {
   initializeTool();
 }
